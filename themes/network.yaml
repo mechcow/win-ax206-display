@@ -1,0 +1,129 @@
+# Network-focused theme for 800x480 AX206 panels.
+# Local IP front and center, big up/down throughput sparklines, session
+# totals (since boot), plus a slim CPU/RAM strip so the box's health is
+# still visible at a glance.
+
+name: network
+size: [800, 480]
+background: "#0a0e14"
+
+defaults:
+  font: "Segoe UI"
+  font_size: 24
+  color: "#d9e3ea"
+
+widgets:
+  # ---- header: IP + clock ------------------------------------------------
+  - type: text
+    pos: [24, 18]
+    text: "LAN IP"
+    font_size: 18
+    color: "#5c6773"
+
+  - type: text
+    pos: [24, 42]
+    sensor: net.ip
+    font: "Consolas Bold"
+    font_size: 52
+    color: "#39c5cf"
+
+  - type: text
+    pos: [776, 22]
+    text: "%H:%M"
+    font: "Segoe UI Light"
+    font_size: 48
+    anchor: "ra"
+
+  - type: text
+    pos: [776, 78]
+    text: "%a %d %b"
+    font_size: 18
+    color: "#5c6773"
+    anchor: "ra"
+
+  # ---- download ------------------------------------------------------------
+  - type: text
+    pos: [24, 130]
+    text: "DOWNLOAD"
+    font_size: 18
+    color: "#5c6773"
+
+  - type: text
+    pos: [776, 122]
+    sensor: net.down_mbps
+    format: "↓ {:.1f} Mb/s"
+    font: "Consolas"
+    font_size: 30
+    color: "#39c5cf"
+    anchor: "ra"
+
+  - type: sparkline
+    pos: [24, 160]
+    size: [752, 100]
+    sensor: net.down_mbps
+    max: auto
+    color: "#39c5cf"
+    bg_color: "#101720"
+
+  # ---- upload ----------------------------------------------------------------
+  - type: text
+    pos: [24, 278]
+    text: "UPLOAD"
+    font_size: 18
+    color: "#5c6773"
+
+  - type: text
+    pos: [776, 270]
+    sensor: net.up_mbps
+    format: "↑ {:.1f} Mb/s"
+    font: "Consolas"
+    font_size: 30
+    color: "#bc8cff"
+    anchor: "ra"
+
+  - type: sparkline
+    pos: [24, 308]
+    size: [752, 100]
+    sensor: net.up_mbps
+    max: auto
+    color: "#bc8cff"
+    bg_color: "#101720"
+
+  # ---- footer: session totals + host vitals ---------------------------------
+  - type: text
+    pos: [24, 432]
+    sensor: net.recv_gb
+    format: "Σ↓ {:.1f} GB"
+    font: "Consolas"
+    font_size: 22
+    color: "#39c5cf"
+
+  - type: text
+    pos: [200, 432]
+    sensor: net.sent_gb
+    format: "Σ↑ {:.1f} GB"
+    font: "Consolas"
+    font_size: 22
+    color: "#bc8cff"
+
+  - type: text
+    pos: [420, 432]
+    sensor: uptime.hours
+    format: "up {:.1f} h"
+    font: "Consolas"
+    font_size: 22
+    color: "#5c6773"
+
+  - type: text
+    pos: [620, 436]
+    sensor: cpu.load
+    format: "CPU {:.0f}%"
+    font_size: 18
+    color: "#5c6773"
+
+  - type: text
+    pos: [716, 436]
+    sensor: ram.percent
+    format: "RAM {:.0f}%"
+    font_size: 18
+    color: "#5c6773"

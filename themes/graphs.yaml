@@ -1,0 +1,187 @@
+# Stats-heavy theme for 800x480 AX206 panels: a 2x4 grid of history
+# graphs (CPU load/temp, GPU load/temp, RAM, disk I/O, net down/up),
+# each with its live value. At 1 Hz a 384px sparkline holds ~6.4 min.
+
+name: graphs
+size: [800, 480]
+background: "#0d1117"
+
+defaults:
+  font: "Segoe UI"
+  font_size: 18
+  color: "#8b949e"
+
+# ---- row 1: CPU load | CPU temp -------------------------------------------
+widgets:
+  - type: text
+    pos: [8, 8]
+    text: "CPU LOAD"
+
+  - type: text
+    pos: [392, 8]
+    sensor: cpu.load
+    format: "{:.0f}%"
+    font: "Consolas Bold"
+    font_size: 22
+    color: "#3fb950"
+    anchor: "ra"
+
+  - type: sparkline
+    pos: [8, 36]
+    size: [384, 76]
+    sensor: cpu.load
+    max: 100
+    color: "#3fb950"
+    bg_color: "#161b22"
+
+  - type: text
+    pos: [408, 8]
+    text: "CPU TEMP"
+
+  - type: text
+    pos: [792, 8]
+    sensor: cpu.temp
+    format: "{:.0f}°C"
+    font: "Consolas Bold"
+    font_size: 22
+    color: "#f85149"
+    anchor: "ra"
+
+  - type: sparkline
+    pos: [408, 36]
+    size: [384, 76]
+    sensor: cpu.temp
+    min: 30
+    max: 100
+    color: "#f85149"
+    bg_color: "#161b22"
+
+  # ---- row 2: GPU load | GPU temp -------------------------------------------
+  - type: text
+    pos: [8, 126]
+    text: "GPU LOAD"
+
+  - type: text
+    pos: [392, 126]
+    sensor: gpu.load
+    format: "{:.0f}%"
+    font: "Consolas Bold"
+    font_size: 22
+    color: "#58a6ff"
+    anchor: "ra"
+
+  - type: sparkline
+    pos: [8, 154]
+    size: [384, 76]
+    sensor: gpu.load
+    max: 100
+    color: "#58a6ff"
+    bg_color: "#161b22"
+
+  - type: text
+    pos: [408, 126]
+    text: "GPU TEMP"
+
+  - type: text
+    pos: [792, 126]
+    sensor: gpu.temp
+    format: "{:.0f}°C"
+    font: "Consolas Bold"
+    font_size: 22
+    color: "#f0883e"
+    anchor: "ra"
+
+  - type: sparkline
+    pos: [408, 154]
+    size: [384, 76]
+    sensor: gpu.temp
+    min: 30
+    max: 100
+    color: "#f0883e"
+    bg_color: "#161b22"
+
+  # ---- row 3: RAM | disk write ------------------------------------------------
+  - type: text
+    pos: [8, 244]
+    text: "RAM"
+
+  - type: text
+    pos: [392, 244]
+    sensor: ram.used_gb
+    format: "{:.1f} GB"
+    font: "Consolas Bold"
+    font_size: 22
+    color: "#bc8cff"
+    anchor: "ra"
+
+  - type: sparkline
+    pos: [8, 272]
+    size: [384, 76]
+    sensor: ram.percent
+    max: 100
+    color: "#bc8cff"
+    bg_color: "#161b22"
+
+  - type: text
+    pos: [408, 244]
+    text: "DISK WRITE"
+
+  - type: text
+    pos: [792, 244]
+    sensor: disk.write_mbps
+    format: "{:.1f} MB/s"
+    font: "Consolas Bold"
+    font_size: 22
+    color: "#d29922"
+    anchor: "ra"
+
+  - type: sparkline
+    pos: [408, 272]
+    size: [384, 76]
+    sensor: disk.write_mbps
+    max: auto
+    color: "#d29922"
+    bg_color: "#161b22"
+
+  # ---- row 4: net down | net up ------------------------------------------------
+  - type: text
+    pos: [8, 362]
+    text: "NET ↓"
+
+  - type: text
+    pos: [392, 362]
+    sensor: net.down_mbps
+    format: "{:.1f} Mb/s"
+    font: "Consolas Bold"
+    font_size: 22
+    color: "#39c5cf"
+    anchor: "ra"
+
+  - type: sparkline
+    pos: [8, 390]
+    size: [384, 76]
+    sensor: net.down_mbps
+    max: auto
+    color: "#39c5cf"
+    bg_color: "#161b22"
+
+  - type: text
+    pos: [408, 362]
+    text: "NET ↑"
+
+  - type: text
+    pos: [792, 362]
+    sensor: net.up_mbps
+    format: "{:.1f} Mb/s"
+    font: "Consolas Bold"
+    font_size: 22
+    color: "#7ee787"
+    anchor: "ra"
+
+  - type: sparkline
+    pos: [408, 390]
+    size: [384, 76]
+    sensor: net.up_mbps
+    max: auto
+    color: "#7ee787"
+    bg_color: "#161b22"
