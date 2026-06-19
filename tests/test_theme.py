@@ -9,14 +9,20 @@ from ax206panel.render.engine import RenderEngine
 from ax206panel.render.theme import ThemeError, load_theme
 
 REPO = Path(__file__).resolve().parents[1]
-DEFAULT_THEME = REPO / "themes" / "default.yaml"
+THEMES_DIR = REPO / "themes"
+DEFAULT_THEME = THEMES_DIR / "default.yaml"
 
 SAMPLE_VALUES = {
     "cpu.temp": 55.0, "cpu.load": 42.0, "cpu.power_w": 28.0,
+    "cpu.freq_ghz": 4.2,
     "gpu.temp": 60.0, "gpu.load": 13.0,
     "ram.percent": 51.0, "ram.used_gb": 16.2, "ram.total_gb": 31.7,
+    "swap.percent": 5.0,
     "net.down_mbps": 12.5, "net.up_mbps": 1.2,
+    "net.recv_gb": 102.4, "net.sent_gb": 9.6, "net.ip": "192.168.1.50",
     "disk.used_percent": 44.0,
+    "disk.read_mbps": 80.0, "disk.write_mbps": 25.0,
+    "uptime.hours": 31.5, "proc.count": 312.0,
 }
 
 
@@ -47,6 +53,74 @@ def test_render_with_missing_values_does_not_crash():
     engine = RenderEngine(load_theme(DEFAULT_THEME))
     img = engine.render({})  # every sensor shows the "--" placeholder
     assert img.size == (800, 480)
+
+
+@pytest.mark.parametrize("path", sorted(THEMES_DIR.glob("*.yaml")),
+                         ids=lambda p: p.stem)
+def test_shipped_themes_load_and_render(path):
+    engine = RenderEngine(load_theme(path))
+    assert engine.render(SAMPLE_VALUES).size == (800, 480)
+    engine.render({})  # and with everything missing
+
+
+def test_string_sensor_renders_as_text(tmp_path):
+    path = write_theme(tmp_path, """
+size: [200, 100]
+widgets:
+  - type: text
+    pos: [0, 0]
+    sensor: net.ip
+  - type: bar              # numeric widget on a string sensor: stays empty
+    pos: [0, 50]
+    size: [100, 10]
+    sensor: net.ip
+""")
+    engine = RenderEngine(load_theme(path))
+    img = engine.render({"net.ip": "10.0.0.7"})
+    assert img.size == (200, 100)
+
+
+def test_image_widget_renders(tmp_path):
+    from PIL import Image
+
+    Image.new("RGBA", (40, 40), (255, 0, 0, 255)).save(tmp_path / "img.png")
+    path = write_theme(tmp_path, """
+size: [100, 100]
+background: "#000000"
+widgets:
+  - type: image
+    pos: [10, 10]
+    path: img.png
+    size: [20, 20]
+""")
+    theme = load_theme(path)
+    assert theme.base_dir == tmp_path.resolve()
+    img = RenderEngine(theme).render({})
+    assert img.getpixel((15, 15)) == (255, 0, 0)
+    assert img.getpixel((50, 50)) == (0, 0, 0)
+
+
+def test_image_widget_missing_file_renders_nothing(tmp_path):
+    path = write_theme(tmp_path, """
+size: [100, 100]
+background: "#000000"
+widgets:
+  - type: image
+    pos: [0, 0]
+    path: no_such_image.png
+""")
+    img = RenderEngine(load_theme(path)).render({})
+    assert img.getcolors() == [(100 * 100, (0, 0, 0))]
+
+
+def test_image_widget_requires_path(tmp_path):
+    path = write_theme(tmp_path, """
+widgets:
+  - type: image
+    pos: [0, 0]
+""")
+    with pytest.raises(ThemeError, match="missing 'path'"):
+        load_theme(path)
 
 
 def test_sparkline_history_accumulates():

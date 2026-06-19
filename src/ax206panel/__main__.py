@@ -20,7 +20,8 @@ Milestone 4 commands:
 
 Milestone 5 (default action - no flag needed):
   ax206-panel       run the panel: sensors -> theme -> blit at --fps,
-                    with a tray icon (pause/resume, reload theme, quit)
+                    with a tray icon (pause/resume, theme picker, reload
+                    theme, quit); the picked theme persists across runs
   --no-tray         run in the console instead (Ctrl+C to stop)
   --install-startup register a Task Scheduler logon task (elevated, so
                     sensors work); --uninstall-startup removes it
@@ -163,6 +164,22 @@ def default_theme_path() -> str:
     return str(Path(__file__).resolve().parents[2] / "themes" / "default.yaml")
 
 
+def resolve_theme_path(args) -> str:
+    """Theme to start with: an explicit --theme wins; otherwise the last
+    theme picked from the tray (if it still exists); otherwise the default.
+    This is what lets a tray selection persist across restarts."""
+    from pathlib import Path
+
+    from . import config
+
+    if args.theme:
+        return args.theme
+    saved = config.saved_theme()
+    if saved and Path(saved).is_file():
+        return saved
+    return default_theme_path()
+
+
 def cmd_render_only(theme_path: str, out_path: str) -> int:
     from .render.engine import RenderEngine
     from .render.theme import load_theme
@@ -189,7 +206,7 @@ TASK_NAME = "ax206-panel"
 def cmd_run(args) -> int:
     from .app import App
 
-    app = App(theme_path=args.theme or default_theme_path(),
+    app = App(theme_path=resolve_theme_path(args),
               fps=args.fps if args.fps > 0 else 3.0,
               backend=args.backend, index=args.index,
               brightness=args.brightness)
@@ -214,9 +231,15 @@ def cmd_install_startup(args) -> int:
     python = Path(sys.executable)
     pythonw = python.with_name("pythonw.exe")
     exe = pythonw if pythonw.is_file() else python
-    theme = str(Path(args.theme or default_theme_path()).resolve())
     fps = args.fps if args.fps > 0 else 3.0
-    command = (f'"{exe}" -m ax206panel --theme "{theme}" '
+    # Only pin --theme when the user asked for a specific one; otherwise
+    # omit it so the logon task honours whatever theme was last picked from
+    # the tray (resolve_theme_path falls back to default if none saved).
+    theme_arg = ""
+    if args.theme:
+        theme = str(Path(args.theme).resolve())
+        theme_arg = f'--theme "{theme}" '
+    command = (f'"{exe}" -m ax206panel {theme_arg}'
                f'--fps {fps} --brightness {args.brightness}')
 
     # /RL HIGHEST runs the task elevated at logon, which the LHM sensors
@@ -232,6 +255,9 @@ def cmd_install_startup(args) -> int:
         return 1
     print(f"startup task '{TASK_NAME}' installed:\n  {command}\n"
           f"It runs elevated at every logon. Remove with --uninstall-startup.")
+    if not args.theme:
+        print("No --theme pinned, so it uses the theme last picked from the "
+              "tray (default until you change it).")
     return 0
 
 

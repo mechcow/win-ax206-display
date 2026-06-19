@@ -1,0 +1,104 @@
+# Stylistic theme for 800x480 AX206 panels: full-bleed background image,
+# big clock, slim stat line. Replace themes/images/background.png and
+# logo.png with your own pictures (any size - the 'size' key rescales),
+# or point 'path' anywhere; paths resolve relative to this file.
+
+name: showcase
+size: [800, 480]
+background: "#000000"
+
+defaults:
+  font: "Segoe UI"
+  font_size: 24
+  color: "#f0f4ff"
+
+widgets:
+  # ---- backdrop (widgets draw in list order: images first) ---------------
+  - type: image
+    pos: [0, 0]
+    path: images/background.png
+    size: [800, 480]
+
+  - type: image
+    pos: [608, 36]
+    path: images/logo.png
+    size: [150, 150]
+    opacity: 85
+
+  # ---- big clock -----------------------------------------------------------
+  - type: text
+    pos: [40, 80]
+    text: "%H:%M"
+    font: "Segoe UI Light"
+    font_size: 150
+
+  - type: text
+    pos: [44, 248]
+    text: "%A %d %B"
+    font_size: 30
+    color: "#aab6d8"
+
+  # ---- slim stat line --------------------------------------------------------
+  - type: text
+    pos: [44, 366]
+    sensor: cpu.temp
+    format: "{:.0f}°"
+    font: "Segoe UI Light"
+    font_size: 56
+    color: "#8cc8ff"
+
+  - type: text
+    pos: [44, 432]
+    text: "CPU"
+    font_size: 18
+    color: "#aab6d8"
+
+  - type: text
+    pos: [204, 366]
+    sensor: gpu.temp
+    format: "{:.0f}°"
+    font: "Segoe UI Light"
+    font_size: 56
+    color: "#c8a2ff"
+
+  - type: text
+    pos: [204, 432]
+    text: "GPU"
+    font_size: 18
+    color: "#aab6d8"
+
+  - type: text
+    pos: [364, 366]
+    sensor: ram.percent
+    format: "{:.0f}%"
+    font: "Segoe UI Light"
+    font_size: 56
+    color: "#9fe8c8"
+
+  - type: text
+    pos: [364, 432]
+    text: "RAM"
+    font_size: 18
+    color: "#aab6d8"
+
+  - type: text
+    pos: [524, 366]
+    sensor: net.down_mbps
+    format: "{:.0f}"
+    font: "Segoe UI Light"
+    font_size: 56
+    color: "#ffd28c"
+
+  - type: text
+    pos: [524, 432]
+    text: "MB/S ↓"
+    font_size: 18
+    color: "#aab6d8"
+
+  - type: text
+    pos: [756, 432]
+    sensor: net.ip
+    font: "Consolas"
+    font_size: 18
+    color: "#aab6d8"
+    anchor: "ra"

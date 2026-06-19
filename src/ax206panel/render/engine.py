@@ -23,11 +23,11 @@ class RenderEngine:
         self._draw = ImageDraw.Draw(self._img)
         self._widgets = [make_widget(cfg, theme) for cfg in theme.widgets]
 
-    def render(self, values: dict[str, float]) -> Image.Image:
+    def render(self, values: dict[str, float | str]) -> Image.Image:
         """Draw one frame; the returned image is reused between calls."""
         self._draw.rectangle((0, 0, self.size[0] - 1, self.size[1] - 1),
                              fill=self.theme.background)
         now = datetime.now()
         for widget in self._widgets:
-            widget.render(self._draw, values, now)
+            widget.render(self._draw, values, now, self._img)
         return self._img

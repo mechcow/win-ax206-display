@@ -39,6 +39,11 @@ A theme is a background plus a list of widgets bound to sensor keys:
         size: [300, 80]
         sensor: net.down_mbps
         max: auto             # rescale to the history's peak
+      - type: image           # user-provided image, drawn in list order
+        pos: [0, 0]           # (put it first for a background)
+        path: images/bg.png   # relative to the theme file
+        size: [800, 480]      # optional resize
+        opacity: 60           # optional 0-100
 """
 
 from __future__ import annotations
@@ -94,7 +99,7 @@ def load_font(name: str, size: int):
     return font
 
 
-WIDGET_TYPES = ("text", "bar", "gauge", "sparkline")
+WIDGET_TYPES = ("text", "bar", "gauge", "sparkline", "image")
 
 # type -> required keys (beyond the common ones)
 REQUIRED = {
@@ -102,6 +107,7 @@ REQUIRED = {
     "bar": ["pos", "size", "sensor"],
     "gauge": ["pos", "size", "sensor"],
     "sparkline": ["pos", "size", "sensor"],
+    "image": ["pos", "path"],
 }
 
 
@@ -130,6 +136,8 @@ class Theme:
     defaults: dict
     widgets: list[dict] = field(default_factory=list)
     schedule: Schedule | None = None
+    # Directory of the theme file; image widget paths resolve against it.
+    base_dir: Path = field(default_factory=Path.cwd)
     # Some AX206 firmware crashes on partial-rect blits (see
     # Client-DPF-AX206), hence full-frame default + opt-in flag.
     partial_blit: bool = False
@@ -225,6 +233,8 @@ def load_theme(path: str | Path) -> Theme:
                 raise ThemeError(f"{where} ({wtype}): missing '{req}'")
         if wtype == "text" and "text" not in cfg and "sensor" not in cfg:
             raise ThemeError(f"{where} (text): needs 'text' or 'sensor'")
+        if wtype == "image" and not isinstance(cfg["path"], str):
+            raise ThemeError(f"{where} (image): 'path' must be a string")
 
         out = dict(cfg)
         out["pos"] = _xy(cfg["pos"], f"{where}: pos")
@@ -249,4 +259,5 @@ def load_theme(path: str | Path) -> Theme:
         widgets=widgets,
         schedule=schedule,
         partial_blit=bool(data.get("experimental_partial_blit", False)),
+        base_dir=path.parent.resolve(),
     )

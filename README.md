@@ -89,14 +89,31 @@ temperature sensors are unavailable otherwise:
 From an elevated terminal (for full sensor data):
 
 ```powershell
-# Tray mode (default): icon offers Pause/Resume, Reload theme, Quit
+# Tray mode (default): icon offers Pause/Resume, Theme picker,
+# Reload theme, Quit
 .venv\Scripts\ax206-panel
+
+# Start with a specific theme
+.venv\Scripts\ax206-panel --theme themes\graphs.yaml
 
 # Console mode, Ctrl+C to stop
 .venv\Scripts\ax206-panel --no-tray
 
 # Options: --theme PATH --fps 3 --brightness 7
 ```
+
+### Switching themes
+
+The tray icon has a **Theme** submenu listing every `*.yaml` in the
+theme's folder (the shipped `themes/` directory) as a radio list — pick
+one and the panel switches immediately. The choice is **persisted** to
+`%APPDATA%\ax206-panel\config.json`, so it survives restarts and is
+picked up by the logon task (see below).
+
+Theme precedence at launch: an explicit `--theme` wins, otherwise the
+last theme picked from the tray, otherwise `themes/default.yaml`. You can
+also still switch by editing the active theme file in place — it's
+hot-reloaded on save.
 
 Unplugging the panel is fine — the app retries every few seconds and
 resumes when it's back. Quitting blanks the screen.
@@ -109,14 +126,39 @@ shortcut can't elevate):
 .venv\Scripts\ax206-panel --uninstall-startup
 ```
 
+Installed without `--theme`, the logon task uses whatever theme you last
+picked from the tray (default until you change it). Pass `--theme PATH`
+to `--install-startup` to pin a specific one instead.
+
 ## Themes
 
-Themes are YAML files mapping widgets (text / bar / gauge / sparkline) to
-sensor keys — see the comment header in
+Themes are YAML files mapping widgets (text / bar / gauge / sparkline /
+image) to sensor keys — see the comment header in
 [src/ax206panel/render/theme.py](src/ax206panel/render/theme.py) for the
-format and [themes/default.yaml](themes/default.yaml) for a full example.
-Use `--list-sensors` to discover what your machine exposes, and
-`--render-only` to preview a theme to a PNG without touching the device:
+format. Four themes ship in [themes/](themes):
+
+- [default.yaml](themes/default.yaml) — CPU/GPU temperature gauges, RAM
+  bar, network sparklines, clock.
+- [network.yaml](themes/network.yaml) — network-focused: your LAN IP in
+  large type, full-width download/upload history graphs, transfer totals
+  since boot, uptime, and a slim CPU/RAM footer.
+- [graphs.yaml](themes/graphs.yaml) — stats-heavy: a 2×4 grid of history
+  graphs (CPU load/temp, GPU load/temp, RAM, disk write, net down/up),
+  each with its live value. At 1 Hz each graph holds ~6 minutes.
+- [showcase.yaml](themes/showcase.yaml) — stylistic: full-screen
+  background picture, big clock, slim stat line. Replace
+  `themes/images/background.png` / `logo.png` with your own images (the
+  `size:` key rescales anything to fit; PNG transparency and an
+  `opacity:` key are honoured).
+
+Use `--list-sensors` to discover what your machine exposes. Besides the
+LHM keys (`cpu.temp`, `gpu.temp`, `*.load`, `*.power_w`, `fan.*`), the
+psutil source provides: `ram.*`, `swap.percent/used_gb`,
+`net.down_mbps/up_mbps`, `net.recv_gb/sent_gb` (since boot), `net.ip`
+(local IP, text), `disk.used_percent/read_mbps/write_mbps`,
+`cpu.load/freq_ghz`, `cpu.coreN.load` per core, `proc.count`, and
+`uptime.hours`. Use `--render-only` to preview a theme to a PNG without
+touching the device:
 
 ```powershell
 .venv\Scripts\ax206-panel --render-only --theme themes\default.yaml --out preview.png

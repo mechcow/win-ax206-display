@@ -24,9 +24,11 @@ import os
 import threading
 import time
 from datetime import datetime
+from pathlib import Path
 
 import usb.core
 
+from . import config
 from . import device as device_mod
 from .framebuffer import dirty_rect, image_to_rgb565_array, rgb565_to_bytes
 from .render.engine import RenderEngine
@@ -49,7 +51,7 @@ class App:
         self.index = index
         self.brightness = brightness
 
-        self._values: dict[str, float] = {}
+        self._values: dict[str, float | str] = {}
         self._values_lock = threading.Lock()
         self._stop = threading.Event()
         self._paused = threading.Event()
@@ -80,6 +82,18 @@ class App:
 
     def request_theme_reload(self) -> None:
         self._reload_requested.set()
+
+    def set_theme(self, theme_path: str) -> None:
+        """Switch to a different theme file (tray theme picker): persist the
+        choice and ask the blit thread to rebuild the engine from it. A
+        no-op if it's already the active theme."""
+        theme_path = str(theme_path)
+        if Path(theme_path).resolve() == Path(self.theme_path).resolve():
+            return
+        self.theme_path = theme_path
+        config.save_theme(theme_path)
+        self._reload_requested.set()
+        log.info("theme -> %s", theme_path)
 
     # -- lifecycle -------------------------------------------------------------
 

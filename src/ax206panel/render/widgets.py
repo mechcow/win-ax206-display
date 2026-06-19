@@ -1,8 +1,8 @@
-"""Render widgets: text, bar, arc gauge, sparkline.
+"""Render widgets: text, bar, arc gauge, sparkline, image.
 
 Each widget is constructed once from its validated theme config (fonts
-loaded up front, never per frame) and re-rendered every tick with the
-current sensor values dict.
+and images loaded up front, never per frame) and re-rendered every tick
+with the current sensor values dict.
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ import logging
 from collections import deque
 from datetime import datetime
 
-from PIL import ImageDraw
+from PIL import Image, ImageDraw
 
 from .theme import Theme, load_font
 
@@ -27,13 +27,20 @@ class Widget:
         self.sensor = cfg.get("sensor")
         self.color = cfg.get("color", theme.defaults["color"])
 
-    def value(self, values: dict[str, float]) -> float | None:
+    def value(self, values: dict[str, float | str]) -> float | str | None:
         if self.sensor is None:
             return None
         return values.get(self.sensor)
 
-    def render(self, draw: ImageDraw.ImageDraw, values: dict[str, float],
-               now: datetime) -> None:
+    def number(self, values: dict[str, float | str]) -> float | None:
+        """Like value(), but string sensors count as missing (bars,
+        gauges and sparklines can't plot 'no network')."""
+        value = self.value(values)
+        return value if isinstance(value, (int, float)) else None
+
+    def render(self, draw: ImageDraw.ImageDraw,
+               values: dict[str, float | str], now: datetime,
+               canvas: Image.Image) -> None:
         raise NotImplementedError
 
 
@@ -47,12 +54,21 @@ class TextWidget(Widget):
                               int(cfg.get("font_size",
                                           theme.defaults["font_size"])))
 
-    def render(self, draw, values, now):
+    def render(self, draw, values, now, canvas):
         if self.static is not None:
-            text = now.strftime(self.static)
+            # strftime only when there is a % code: Windows' strftime
+            # rejects non-locale characters (e.g. arrows) in plain labels
+            text = now.strftime(self.static) if "%" in self.static \
+                else self.static
         else:
             value = self.value(values)
-            text = MISSING_TEXT if value is None else self.format.format(value)
+            if value is None:
+                text = MISSING_TEXT
+            elif isinstance(value, str):
+                # string sensors (e.g. net.ip): numeric formats don't apply
+                text = value
+            else:
+                text = self.format.format(value)
         draw.text(self.pos, text, font=self.font, fill=self.color,
                   anchor=self.anchor)
 
@@ -65,12 +81,12 @@ class BarWidget(Widget):
         self.max = float(cfg.get("max", 100))
         self.bg_color = cfg.get("bg_color", (40, 44, 52))
 
-    def render(self, draw, values, now):
+    def render(self, draw, values, now, canvas):
         x, y = self.pos
         w, h = self.size
         draw.rectangle((x, y, x + w - 1, y + h - 1), fill=self.bg_color,
                        outline=self.color, width=1)
-        value = self.value(values)
+        value = self.number(values)
         if value is None:
             return
         frac = max(0.0, min(1.0, (value - self.min) / (self.max - self.min)))
@@ -99,12 +115,12 @@ class GaugeWidget(Widget):
         self.font = load_font(cfg.get("font", theme.defaults["font"]),
                               int(cfg.get("font_size", self.diameter // 4)))
 
-    def render(self, draw, values, now):
+    def render(self, draw, values, now, canvas):
         x, y = self.pos
         bbox = (x, y, x + self.diameter - 1, y + self.diameter - 1)
         draw.arc(bbox, self.start, self.end, fill=self.bg_color,
                  width=self.width)
-        value = self.value(values)
+        value = self.number(values)
         if value is None:
             text = MISSING_TEXT
         else:
@@ -133,13 +149,13 @@ class SparklineWidget(Widget):
         self.bg_color = cfg.get("bg_color")
         self.history: deque[float] = deque(maxlen=self.size[0])
 
-    def render(self, draw, values, now):
+    def render(self, draw, values, now, canvas):
         x, y = self.pos
         w, h = self.size
         if self.bg_color is not None:
             draw.rectangle((x, y, x + w - 1, y + h - 1), fill=self.bg_color)
 
-        value = self.value(values)
+        value = self.number(values)
         if value is not None:
             self.history.append(value)
         if not self.history:
@@ -161,11 +177,44 @@ class SparklineWidget(Widget):
             draw.line(points, fill=self.color, width=1)
 
 
+class ImageWidget(Widget):
+    """User-provided image (PNG/JPG/...), loaded once at theme load.
+    Relative paths resolve against the theme file's directory. A missing
+    or unreadable file logs a warning and renders nothing, so a theme
+    shipped with placeholder paths still works."""
+
+    def __init__(self, cfg, theme):
+        super().__init__(cfg, theme)
+        path = theme.base_dir / cfg["path"]
+        self.image = None
+        try:
+            img = Image.open(path)
+            img.load()
+        except (OSError, ValueError) as exc:
+            log.warning("image widget: cannot load %s (%s) - skipping", path, exc)
+            return
+        if "size" in cfg:
+            img = img.resize(cfg["size"], Image.LANCZOS)
+        if int(cfg.get("opacity", 100)) < 100:
+            img = img.convert("RGBA")
+            alpha = img.getchannel("A").point(
+                lambda a: a * int(cfg["opacity"]) // 100)
+            img.putalpha(alpha)
+        self.image = img.convert("RGBA") if img.mode != "RGB" else img
+
+    def render(self, draw, values, now, canvas):
+        if self.image is None:
+            return
+        mask = self.image if self.image.mode == "RGBA" else None
+        canvas.paste(self.image, self.pos, mask)
+
+
 WIDGET_CLASSES = {
     "text": TextWidget,
     "bar": BarWidget,
     "gauge": GaugeWidget,
     "sparkline": SparklineWidget,
+    "image": ImageWidget,
 }
 
 
