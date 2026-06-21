@@ -44,12 +44,14 @@ THEME_WATCH_INTERVAL = 2.0
 
 class App:
     def __init__(self, theme_path: str, fps: float = 3.0,
-                 backend: str = "auto", index: int = 0, brightness: int = 7):
+                 backend: str = "auto", index: int = 0, brightness: int = 7,
+                 calendar: dict | None = None):
         self.theme_path = theme_path
         self.fps = fps
         self.backend_name = backend
         self.index = index
         self.brightness = brightness
+        self.calendar = calendar
 
         self._values: dict[str, float | str] = {}
         self._values_lock = threading.Lock()
@@ -100,7 +102,7 @@ class App:
     def start(self) -> None:
         """Open everything; raises DeviceError/ThemeError on bad setup so
         the CLI can fail with a clear message before going resident."""
-        self._sources = open_sources()
+        self._sources = open_sources(calendar=self.calendar)
         self._backend, backend_name = device_mod.get_backend(self.backend_name)
         log.debug("backend: %s", backend_name)
 

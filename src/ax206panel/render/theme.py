@@ -99,7 +99,8 @@ def load_font(name: str, size: int):
     return font
 
 
-WIDGET_TYPES = ("text", "bar", "gauge", "sparkline", "image")
+WIDGET_TYPES = ("text", "bar", "gauge", "sparkline", "image",
+                "slideshow", "agenda")
 
 # type -> required keys (beyond the common ones)
 REQUIRED = {
@@ -108,6 +109,8 @@ REQUIRED = {
     "gauge": ["pos", "size", "sensor"],
     "sparkline": ["pos", "size", "sensor"],
     "image": ["pos", "path"],
+    "slideshow": ["pos", "folder"],
+    "agenda": ["pos", "size"],
 }
 
 
@@ -235,12 +238,21 @@ def load_theme(path: str | Path) -> Theme:
             raise ThemeError(f"{where} (text): needs 'text' or 'sensor'")
         if wtype == "image" and not isinstance(cfg["path"], str):
             raise ThemeError(f"{where} (image): 'path' must be a string")
+        if wtype == "slideshow":
+            if not isinstance(cfg["folder"], str):
+                raise ThemeError(f"{where} (slideshow): 'folder' must be a string")
+            if cfg.get("fit", "cover") not in ("cover", "contain"):
+                raise ThemeError(f"{where} (slideshow): 'fit' must be "
+                                 "'cover' or 'contain'")
+            if cfg.get("order", "sequential") not in ("sequential", "random"):
+                raise ThemeError(f"{where} (slideshow): 'order' must be "
+                                 "'sequential' or 'random'")
 
         out = dict(cfg)
         out["pos"] = _xy(cfg["pos"], f"{where}: pos")
         if "size" in cfg and wtype != "gauge":
             out["size"] = _xy(cfg["size"], f"{where}: size")
-        for color_key in ("color", "bg_color"):
+        for color_key in ("color", "bg_color", "time_color"):
             if color_key in cfg:
                 out[color_key] = _color(cfg[color_key],
                                         f"{where}: {color_key}")

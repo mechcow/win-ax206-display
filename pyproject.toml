@@ -23,6 +23,12 @@ dependencies = [
 dev = [
     "pytest>=8",
 ]
+# Google Calendar agenda (optional - the panel runs fine without it)
+google = [
+    "google-api-python-client>=2.0",
+    "google-auth-oauthlib>=1.0",
+    "google-auth-httplib2>=0.2",
+]
 
 [project.scripts]
 ax206-panel = "ax206panel.__main__:main"

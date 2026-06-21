@@ -8,8 +8,10 @@ Features:
 
 - Hardware sensors via LibreHardwareMonitor (CPU/GPU temperature, load,
   power) and psutil (RAM, disk, network)
-- YAML themes with text, bar, gauge and sparkline widgets, hot-reloaded
-  when you save the file
+- YAML themes with text, bar, gauge, sparkline and image widgets,
+  hot-reloaded when you save the file
+- **Photo-frame mode**: a full-screen photo slideshow with a clock and an
+  optional upcoming-events agenda from Google Calendar
 - System tray app with Pause/Resume, theme reload and quit
 - Survives unplugging the panel — reconnects automatically
 - Day/night backlight brightness schedule
@@ -150,6 +152,10 @@ format. Four themes ship in [themes/](themes):
   `themes/images/background.png` / `logo.png` with your own images (the
   `size:` key rescales anything to fit; PNG transparency and an
   `opacity:` key are honoured).
+- [photoframe.yaml](themes/photoframe.yaml) — photo-frame mode: a
+  full-screen `slideshow` of your pictures with a big clock and an
+  `agenda` of upcoming Google Calendar events. See **Photo frame mode**
+  below.
 
 Use `--list-sensors` to discover what your machine exposes. Besides the
 LHM keys (`cpu.temp`, `gpu.temp`, `*.load`, `*.power_w`, `fan.*`), the
@@ -181,6 +187,73 @@ experimental_partial_blit: true   # transfer only the changed rect.
   # panel freezes or corrupts, remove this (full-frame is the default).
 ```
 
+## Photo frame mode
+
+Turn the panel into a digital photo frame: a full-screen slideshow with a
+clock and (optionally) your upcoming calendar events. Pick the
+[photoframe.yaml](themes/photoframe.yaml) theme from the tray, or:
+
+```powershell
+.venv\Scripts\ax206-panel --theme themes\photoframe.yaml
+```
+
+### Photos
+
+The `slideshow` widget cycles the images in a folder. By default that's the
+shipped `themes/photos/` folder (with one sample image); replace its contents,
+or edit `themes/photoframe.yaml` and point `folder:` at your own directory:
+
+```yaml
+  - type: slideshow
+    pos: [0, 0]
+    folder: "~/Pictures/Frame"   # any folder of JPG/PNG/WEBP/BMP/GIF
+    interval: 12                 # seconds per photo
+    fit: cover                   # 'cover' crops to fill; 'contain' letterboxes
+    order: random                # or 'sequential'
+```
+
+New photos dropped in the folder are picked up automatically (rescanned
+every ~30s) — no restart needed.
+
+**Google Photos:** Google's API no longer allows automated access to your
+whole library, so the reliable way to show Google Photos is to let Google
+sync them to a local folder and aim `folder:` at it — e.g. enable **Google
+Drive for desktop** with Google Photos backup, or download an album, then
+point the slideshow at that directory.
+
+### Google Calendar agenda
+
+The `agenda` widget shows your next few events. It reads them from Google
+Calendar over a read-only OAuth connection:
+
+1. Install the optional libraries:
+
+   ```powershell
+   .venv\Scripts\pip install -e .[google]
+   ```
+
+2. In the [Google Cloud console](https://console.cloud.google.com/), create
+   a project, enable the **Google Calendar API**, and create an OAuth client
+   of type **Desktop app**. Download its JSON and save it as
+   `%APPDATA%\ax206-panel\client_secret.json`.
+
+3. Authorise once (opens a browser; the token is cached for unattended use):
+
+   ```powershell
+   .venv\Scripts\ax206-panel --google-login
+   ```
+
+4. Enable the agenda for a calendar (persisted to `config.json`, so the
+   logon task picks it up too):
+
+   ```powershell
+   .venv\Scripts\ax206-panel --calendar-id primary   # or --no-calendar to turn off
+   ```
+
+Then run the panel. Until it's set up, the agenda simply shows "No upcoming
+events". Events are fetched on a background thread (default every 5 minutes),
+so the display never stalls on the network.
+
 ## Troubleshooting
 
 - **"device busy" / could not claim interface 0** — AIDA64 or another
@@ -195,7 +268,7 @@ experimental_partial_blit: true   # transfer only the changed rect.
 ## Development
 
 ```powershell
-.venv\Scripts\pip install -e .[dev]
+.venv\Scripts\pip install -e .[dev]     # add ,google for the calendar source
 .venv\Scripts\python -m pytest          # unit tests, no hardware needed
 ```
 
