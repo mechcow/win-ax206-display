@@ -46,7 +46,8 @@ def get_credentials(scopes, *, allow_interactive: bool = True):
     except ImportError as exc:
         raise GoogleAuthError(
             "Google API libraries not installed - run "
-            "'pip install ax206-panel[google]'") from exc
+            "'pip install -e \".[google]\"' from the repo root "
+            "(see README)") from exc
 
     client_secret, token_path = _paths()
 

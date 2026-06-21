@@ -95,8 +95,9 @@ class GoogleCalendarSource(SensorSource):
         try:
             from googleapiclient.discovery import build
         except ImportError as exc:
-            raise SensorError("Google API libraries not installed - "
-                              "run 'pip install ax206-panel[google]'") from exc
+            raise SensorError("Google API libraries not installed - run "
+                              "'pip install -e \".[google]\"' from the repo "
+                              "root (see README)") from exc
         try:
             creds = google_auth.get_credentials([google_auth.CALENDAR_READONLY],
                                                 allow_interactive=False)

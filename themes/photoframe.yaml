@@ -7,7 +7,7 @@
 #   Google Photos (or Drive) desktop backup and aim 'folder' at the folder it
 #   syncs to (Google's API no longer allows automated full-library access).
 #
-# Calendar: install the extra (pip install ax206-panel[google]), run
+# Calendar: install the extra (pip install -e ".[google]"), run
 #   `ax206-panel --google-login` once, then `ax206-panel --calendar-id primary`.
 #   Without that, the agenda just shows "No upcoming events".
 #
