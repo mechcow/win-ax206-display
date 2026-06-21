@@ -1,0 +1,57 @@
+# Photo-frame theme for 800x480 AX206 panels: a full-screen slideshow with
+# a big clock and an "Upcoming" agenda from Google Calendar.
+#
+# Photos: point 'folder' at any directory of pictures. The default 'photos'
+#   is the themes/photos/ folder shipped with a sample image - replace it, or
+#   set folder to e.g. "~/Pictures/Frame". To use Google Photos, turn on the
+#   Google Photos (or Drive) desktop backup and aim 'folder' at the folder it
+#   syncs to (Google's API no longer allows automated full-library access).
+#
+# Calendar: install the extra (pip install -e ".[google]"), run
+#   `ax206-panel --google-login` once, then `ax206-panel --calendar-id primary`.
+#   Without that, the agenda just shows "No upcoming events".
+#
+# The clock is %H:%M (one small change a minute -> almost no USB traffic). Use
+# %H:%M:%S for a seconds hand at the cost of a full-frame blit every second.
+
+name: photoframe
+size: [800, 480]
+background: "#000000"
+
+defaults:
+  font: "Segoe UI"
+  color: "#ffffff"
+
+widgets:
+  # ---- the slideshow fills the screen (drawn first, behind everything) -----
+  - type: slideshow
+    pos: [0, 0]
+    folder: photos
+    interval: 12
+    fit: cover
+    order: random
+
+  # ---- clock + date, bottom-left, with shadows for legibility over photos --
+  - type: text
+    pos: [40, 330]
+    text: "%H:%M"
+    font: "Segoe UI Light"
+    font_size: 120
+    shadow: true
+
+  - type: text
+    pos: [44, 296]
+    text: "%A %d %B"
+    font_size: 28
+    shadow: true
+
+  # ---- upcoming calendar events, top-right ---------------------------------
+  - type: agenda
+    pos: [470, 36]
+    size: [300, 240]
+    max_events: 4
+    title: "Upcoming"
+    font_size: 24
+    color: "#ffffff"
+    time_color: "#9fd0ff"
+    shadow: true

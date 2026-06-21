@@ -134,7 +134,10 @@ def cmd_sensors(interval: float, once: bool) -> int:
             print(f"--- {time.strftime('%H:%M:%S')} "
                   f"({len(values)} values) ---")
             for key in sorted(values):
-                print(f"  {key:<20} {values[key]:8.1f}")
+                value = values[key]
+                shown = f"{value:8.1f}" if isinstance(value, (int, float)) \
+                    else str(value)
+                print(f"  {key:<20} {shown}")
             if once:
                 return 0
             time.sleep(interval)
@@ -204,12 +207,14 @@ TASK_NAME = "ax206-panel"
 
 
 def cmd_run(args) -> int:
+    from . import config
     from .app import App
 
     app = App(theme_path=resolve_theme_path(args),
               fps=args.fps if args.fps > 0 else 3.0,
               backend=args.backend, index=args.index,
-              brightness=args.brightness)
+              brightness=args.brightness,
+              calendar=config.calendar_config())
     app.start()
     if args.no_tray:
         print("panel running - Ctrl+C to stop")
@@ -309,6 +314,9 @@ def main(argv: list[str] | None = None) -> int:
                               "status etc.)")
     actions.add_argument("--render-only", action="store_true",
                          help="render theme to PNG without a device (M4)")
+    actions.add_argument("--google-login", action="store_true",
+                         help="authorise read-only Google Calendar access "
+                              "(opens a browser once; needed for the agenda)")
     actions.add_argument("--install-startup", action="store_true",
                          help="register an elevated Task Scheduler logon task")
     actions.add_argument("--uninstall-startup", action="store_true",
@@ -322,6 +330,11 @@ def main(argv: list[str] | None = None) -> int:
                              "(default 3; also throttles --test-pattern)")
     parser.add_argument("--brightness", type=int, default=7, metavar="0-7",
                         help="initial backlight level when running (default 7)")
+    parser.add_argument("--calendar-id", default=None, metavar="ID",
+                        help="enable the Google Calendar agenda for this "
+                             "calendar id (e.g. 'primary'); persists across runs")
+    parser.add_argument("--no-calendar", action="store_true",
+                        help="disable the Google Calendar agenda (persists)")
     parser.add_argument("--no-tray", action="store_true",
                         help="run in the console without a tray icon")
     parser.add_argument("--interval", type=float, default=1.0,
@@ -338,6 +351,41 @@ def main(argv: list[str] | None = None) -> int:
         format="%(levelname)s %(name)s: %(message)s")
 
     try:
+        # Calendar enable/disable persists to config.json; the running panel
+        # (incl. the logon task) reads it back. Configuring it is a standalone
+        # action - don't fall through to opening a device.
+        if args.no_calendar or args.calendar_id:
+            from . import config
+
+            if args.no_calendar:
+                config.save_calendar_config(False)
+                print("Google Calendar agenda disabled")
+            else:
+                config.save_calendar_config(True, args.calendar_id)
+                print(f"Google Calendar agenda enabled for "
+                      f"'{args.calendar_id}'. Run 'ax206-panel' to start the "
+                      "panel with it.")
+            explicit_action = any((
+                args.list_devices, args.info, args.backlight is not None,
+                args.backlight_test, args.test_pattern, args.sensors,
+                args.list_sensors, args.lhm_report, args.render_only,
+                args.install_startup, args.uninstall_startup,
+                args.google_login))
+            if not explicit_action:
+                return 0
+
+        if args.google_login:
+            from . import google_auth
+
+            try:
+                google_auth.login()
+            except google_auth.GoogleAuthError as exc:
+                print(f"error: {exc}", file=sys.stderr)
+                return 1
+            print("Google Calendar authorised - token cached for "
+                  "unattended use.")
+            return 0
+
         # Sensor commands don't touch USB - dispatch before backend setup
         if args.sensors:
             return cmd_sensors(args.interval, args.once)
