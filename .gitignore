@@ -9,3 +9,12 @@ dist/
 pattern-preview.png
 render*.png
 lib/*.dll
+
+# Google OAuth credentials (never commit these)
+client_secret*.json
+token.json
+
+# User-supplied photos for the photo-frame theme; keep the shipped samples
+themes/photos/*
+!themes/photos/README.md
+!themes/photos/sample.jpg
