@@ -1,0 +1,112 @@
+# Replica of the AIDA64 "Nvidia" sensor panel: green-on-black tiles for
+# CPU, GPU, network and display, with the frame rate from RivaTuner
+# Statistics Server.
+#
+# The grid, icons, arrows and bar rulers are baked into images/nvidia_bg.png
+# by tools/gen_nvidia_theme_assets.py - regenerate it after changing any
+# geometry there. Everything below is sensor-bound; the coordinates match
+# that image's cells, so the two must be edited together.
+#
+# Values that this machine cannot report simply show "--":
+#   cpu.temp / cpu.clock_mhz / cpu.voltage / fan.cpu  need Administrator
+#     rights plus the PawnIO driver (see README)
+#   gpu.voltage / board.v12   are absent on many NVIDIA cards and boards
+#   fps.value                 needs RTSS (MSI Afterburner) running
+
+name: nvidia
+size: [800, 480]
+background: "#000000"
+
+defaults:
+  font: "Bahnschrift Condensed"
+  font_size: 30
+  color: "#ffffff"
+
+widgets:
+  - type: image
+    pos: [0, 0]
+    path: images/nvidia_bg.png
+    size: [800, 480]
+
+  # ---------------------------------------------------------------- CPU
+  - {type: text, pos: [92, 30], anchor: lm, text: "Fan", color: "#00ff00"}
+  - {type: text, pos: [92, 60], anchor: lm, text: "TDP", color: "#00ff00"}
+  - {type: text, pos: [288, 30], anchor: rm, sensor: fan.cpu, format: "{:.0f} RPM"}
+  - {type: text, pos: [288, 60], anchor: rm, sensor: cpu.power_w, format: "{:.2f} W"}
+
+  - type: sparkline
+    pos: [14, 82]
+    size: [278, 97]
+    sensor: cpu.load
+    min: 0
+    max: 100
+    color: "#00ff00"
+
+  - {type: text, pos: [299, 88], anchor: lm, text: "CORES USAGE", font_size: 16, color: "#00ff00"}
+  - {type: text, pos: [361, 132], anchor: rm, sensor: cpu.temp, font_size: 58}
+  - {type: text, pos: [363, 116], anchor: lm, text: "°C", font_size: 21}
+  - {type: text, pos: [299, 171], anchor: lm, text: "TEMP", font_size: 16, color: "#00ff00"}
+
+  - {type: text, pos: [30, 205], anchor: lm, sensor: cpu.clock_mhz, format: "{:.0f} MHz"}
+  - {type: text, pos: [345, 205], anchor: rm, sensor: cpu.voltage, format: "{:.3f} V"}
+
+  - type: bar
+    pos: [20, 264]
+    size: [202, 26]
+    sensor: cpu.load
+    color: "#00ff00"
+    bg_color: "#000000"
+    outline_color: "#c8c8c8"
+
+  - {type: text, pos: [30, 310], anchor: lm, sensor: ram.clock_mhz, format: "{:.0f} MHz"}
+  - {type: text, pos: [345, 310], anchor: rm, sensor: ram.used_mb, format: "{:.0f} MB"}
+
+  # ---------------------------------------------------------------- GPU
+  - {type: text, pos: [488, 30], anchor: lm, text: "Fan", color: "#00ff00"}
+  - {type: text, pos: [488, 60], anchor: lm, text: "TDP", color: "#00ff00"}
+  - {type: text, pos: [684, 30], anchor: rm, sensor: fan.gpu, format: "{:.0f} RPM"}
+  - {type: text, pos: [684, 60], anchor: rm, sensor: gpu.power_w, format: "{:.2f} W"}
+
+  - {type: text, pos: [757, 45], anchor: rm, sensor: gpu.temp, font_size: 52}
+  - {type: text, pos: [759, 31], anchor: lm, text: "°C", font_size: 20}
+  - {type: text, pos: [695, 88], anchor: lm, text: "CORE TEMP", font_size: 16, color: "#00ff00"}
+
+  - type: sparkline
+    pos: [410, 82]
+    size: [278, 97]
+    sensor: gpu.load
+    min: 0
+    max: 100
+    color: "#00ff00"
+
+  - {type: text, pos: [757, 132], anchor: rm, sensor: gpu.temp_hotspot, font_size: 58}
+  - {type: text, pos: [759, 116], anchor: lm, text: "°C", font_size: 21}
+  - {type: text, pos: [695, 171], anchor: lm, text: "HOTSPOT", font_size: 16, color: "#00ff00"}
+
+  - {type: text, pos: [426, 205], anchor: lm, sensor: gpu.clock_mhz, format: "{:.0f} MHz"}
+  - {type: text, pos: [740, 205], anchor: rm, sensor: gpu.voltage, format: "{:.3f} V"}
+
+  - type: bar
+    pos: [416, 264]
+    size: [202, 26]
+    sensor: gpu.load
+    color: "#00ff00"
+    bg_color: "#000000"
+    outline_color: "#c8c8c8"
+
+  - {type: text, pos: [740, 272], anchor: rm, sensor: board.v12, format: "{:.3f} V", font_size: 27}
+  - {type: text, pos: [426, 310], anchor: lm, sensor: gpu.mem_clock_mhz, format: "{:.0f} MHz"}
+  - {type: text, pos: [740, 310], anchor: rm, sensor: gpu.mem_used_mb, format: "{:.0f} MB"}
+
+  # ------------------------------------------------------------ NETWORK
+  - {type: text, pos: [129, 370], anchor: lm, sensor: net.up_kbps, format: "{:.1f} KB/s"}
+  - {type: text, pos: [352, 398], anchor: rm, sensor: net.down_kbps, format: "{:.1f} KB/s"}
+  - {type: text, pos: [24, 442], anchor: lm, text: "IP:", font_size: 28}
+  - {type: text, pos: [74, 442], anchor: lm, sensor: net.ip, font_size: 28}
+
+  # ------------------------------------------------------------- DISPLAY
+  - {type: text, pos: [499, 381], anchor: lm, sensor: display.mode}
+  - {type: text, pos: [775, 381], anchor: rm, sensor: display.hz, format: "{:.0f} Hz"}
+  - {type: text, pos: [416, 442], anchor: lm, sensor: audio.volume, format: "Vol: {:.0f}%"}
+  - {type: text, pos: [591, 442], anchor: lm, text: "FPS", font_size: 44, color: "#00ff00"}
+  - {type: text, pos: [777, 442], anchor: rm, sensor: fps.value, format: "{:.0f}", font_size: 44, color: "#00ff00"}

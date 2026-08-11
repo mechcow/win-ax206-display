@@ -14,15 +14,23 @@ DEFAULT_THEME = THEMES_DIR / "default.yaml"
 
 SAMPLE_VALUES = {
     "cpu.temp": 55.0, "cpu.load": 42.0, "cpu.power_w": 28.0,
-    "cpu.freq_ghz": 4.2,
-    "gpu.temp": 60.0, "gpu.load": 13.0,
-    "ram.percent": 51.0, "ram.used_gb": 16.2, "ram.total_gb": 31.7,
+    "cpu.freq_ghz": 4.2, "cpu.clock_mhz": 4200.0, "cpu.voltage": 1.248,
+    "gpu.temp": 60.0, "gpu.load": 13.0, "gpu.temp_hotspot": 71.0,
+    "gpu.clock_mhz": 1815.0, "gpu.mem_clock_mhz": 7001.0,
+    "gpu.mem_used_mb": 1179.0, "gpu.voltage": 0.92, "gpu.power_w": 130.0,
+    "fan.cpu": 1870.0, "fan.gpu": 1115.0, "board.v12": 11.981,
+    "ram.percent": 51.0, "ram.used_gb": 16.2, "ram.used_mb": 16588.8,
+    "ram.total_gb": 31.7, "ram.clock_mhz": 1800.0,
     "swap.percent": 5.0,
     "net.down_mbps": 12.5, "net.up_mbps": 1.2,
+    "net.down_kbps": 1562.5, "net.up_kbps": 150.0,
     "net.recv_gb": 102.4, "net.sent_gb": 9.6, "net.ip": "192.168.1.50",
     "disk.used_percent": 44.0,
     "disk.read_mbps": 80.0, "disk.write_mbps": 25.0,
     "uptime.hours": 31.5, "proc.count": 312.0,
+    "display.width": 3440.0, "display.height": 1440.0, "display.hz": 144.0,
+    "display.mode": "3440 x 1440", "audio.volume": 80.0,
+    "fps.value": 143.0, "fps.app": "doom.exe",
 }
 
 
@@ -61,6 +69,41 @@ def test_shipped_themes_load_and_render(path):
     engine = RenderEngine(load_theme(path))
     assert engine.render(SAMPLE_VALUES).size == (800, 480)
     engine.render({})  # and with everything missing
+
+
+def test_nvidia_background_asset_matches_the_theme():
+    """The theme positions its widgets against the baked chrome, so the
+    committed PNG must stay panel-sized. Regenerate it with
+    tools/gen_nvidia_theme_assets.py after changing the geometry."""
+    from PIL import Image
+
+    with Image.open(THEMES_DIR / "images" / "nvidia_bg.png") as img:
+        assert img.size == (800, 480)
+
+
+def test_bar_outline_colour_defaults_to_the_fill(tmp_path):
+    from ax206panel.render.widgets import BarWidget
+
+    path = write_theme(tmp_path, """
+size: [100, 40]
+widgets:
+  - type: bar
+    pos: [0, 0]
+    size: [50, 10]
+    sensor: cpu.load
+    color: "#00ff00"
+  - type: bar
+    pos: [0, 20]
+    size: [50, 10]
+    sensor: cpu.load
+    color: "#00ff00"
+    outline_color: "#c8c8c8"
+""")
+    engine = RenderEngine(load_theme(path))
+    bars = [w for w in engine._widgets if isinstance(w, BarWidget)]
+    assert bars[0].outline_color == bars[0].color == (0, 255, 0)
+    assert bars[1].outline_color == (200, 200, 200)
+    assert bars[1].color == (0, 255, 0)
 
 
 def test_string_sensor_renders_as_text(tmp_path):

@@ -28,6 +28,7 @@ A theme is a background plus a list of widgets bound to sensor keys:
         pos: [340, 170]
         size: [120, 18]
         sensor: ram.percent   # min/max default 0/100
+        outline_color: "#888"  # optional; defaults to the fill colour
       - type: gauge           # 270-degree arc, 135 -> 405 degrees
         pos: [60, 130]        # top-left of the bounding square
         size: 180             # diameter
@@ -63,7 +64,9 @@ class ThemeError(Exception):
 
 
 # Map friendly names to Windows font files (Pillow searches the system
-# fonts directory for bare filenames on Windows).
+# fonts directory for bare filenames on Windows). A (file, instance) pair
+# selects a named instance of a variable font - Bahnschrift ships one file
+# holding every weight and width.
 FONT_ALIASES = {
     "Segoe UI": "segoeui.ttf",
     "Segoe UI Bold": "segoeuib.ttf",
@@ -72,6 +75,10 @@ FONT_ALIASES = {
     "Consolas Bold": "consolab.ttf",
     "Arial": "arial.ttf",
     "Arial Bold": "arialbd.ttf",
+    "Bahnschrift": "bahnschrift.ttf",
+    "Bahnschrift Bold": ("bahnschrift.ttf", "Bold"),
+    "Bahnschrift Condensed": ("bahnschrift.ttf", "SemiBold SemiCondensed"),
+    "Bahnschrift Bold Condensed": ("bahnschrift.ttf", "Bold SemiCondensed"),
 }
 
 _font_cache: dict[tuple[str, int], ImageFont.FreeTypeFont] = {}
@@ -82,9 +89,11 @@ def load_font(name: str, size: int):
     key = (name, size)
     if key in _font_cache:
         return _font_cache[key]
-    candidates = [FONT_ALIASES.get(name, name)]
-    if not candidates[0].lower().endswith((".ttf", ".otf", ".ttc")):
-        candidates.append(candidates[0] + ".ttf")
+    alias = FONT_ALIASES.get(name, name)
+    filename, instance = alias if isinstance(alias, tuple) else (alias, None)
+    candidates = [filename]
+    if not filename.lower().endswith((".ttf", ".otf", ".ttc")):
+        candidates.append(filename + ".ttf")
     font = None
     for cand in candidates:
         try:
@@ -95,6 +104,13 @@ def load_font(name: str, size: int):
     if font is None:
         log.warning("font %r not found, using built-in default", name)
         font = ImageFont.load_default(size=size)
+    elif instance is not None:
+        try:
+            font.set_variation_by_name(instance)
+        except (OSError, ValueError) as exc:
+            # Not a variable font, or a Pillow build without FreeType
+            # variation support: the default instance still renders.
+            log.warning("font %r: no variation %r (%s)", name, instance, exc)
     _font_cache[key] = font
     return font
 
