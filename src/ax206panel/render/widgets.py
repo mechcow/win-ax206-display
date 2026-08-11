@@ -113,12 +113,15 @@ class BarWidget(Widget):
         self.min = float(cfg.get("min", 0))
         self.max = float(cfg.get("max", 100))
         self.bg_color = cfg.get("bg_color", (40, 44, 52))
+        # Defaults to the fill colour, so themes that don't set it look
+        # exactly as before.
+        self.outline_color = _to_rgb(cfg.get("outline_color"), self.color)
 
     def render(self, draw, values, now, canvas):
         x, y = self.pos
         w, h = self.size
         draw.rectangle((x, y, x + w - 1, y + h - 1), fill=self.bg_color,
-                       outline=self.color, width=1)
+                       outline=self.outline_color, width=1)
         value = self.number(values)
         if value is None:
             return

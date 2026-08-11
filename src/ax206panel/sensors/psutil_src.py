@@ -15,6 +15,8 @@ import psutil
 from .base import SensorSource
 
 GIB = 1024 ** 3
+MIB = 1024 ** 2
+KIB = 1024
 IP_REFRESH = 30.0  # seconds between local-IP lookups
 
 
@@ -49,6 +51,7 @@ class PsutilSource(SensorSource):
         vm = psutil.virtual_memory()
         out["ram.percent"] = float(vm.percent)
         out["ram.used_gb"] = (vm.total - vm.available) / GIB
+        out["ram.used_mb"] = (vm.total - vm.available) / MIB
         out["ram.total_gb"] = vm.total / GIB
 
         swap = psutil.swap_memory()
@@ -61,6 +64,10 @@ class PsutilSource(SensorSource):
         net = psutil.net_io_counters()
         out["net.down_mbps"] = (net.bytes_recv - self._last_net.bytes_recv) * 8 / dt / 1e6
         out["net.up_mbps"] = (net.bytes_sent - self._last_net.bytes_sent) * 8 / dt / 1e6
+        # KB/s alongside Mbps: format strings can't convert units, so a
+        # theme that wants "4.2 KB/s" needs its own key.
+        out["net.down_kbps"] = (net.bytes_recv - self._last_net.bytes_recv) / dt / KIB
+        out["net.up_kbps"] = (net.bytes_sent - self._last_net.bytes_sent) / dt / KIB
         out["net.recv_gb"] = net.bytes_recv / GIB   # since boot
         out["net.sent_gb"] = net.bytes_sent / GIB
         self._last_net = net

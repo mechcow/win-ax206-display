@@ -1,4 +1,6 @@
-"""Sensor sources: psutil (always available) + LibreHardwareMonitor."""
+"""Sensor sources: psutil (always available), LibreHardwareMonitor,
+Windows desktop state (display/volume/RAM clock), RTSS frame rate, and
+Google Calendar."""
 
 from __future__ import annotations
 
@@ -33,6 +35,20 @@ def open_sources(use_lhm: bool = True,
             log.warning("LibreHardwareMonitor unavailable: %s", exc)
         except Exception as exc:
             log.warning("LibreHardwareMonitor failed to initialise: %s", exc)
+    try:
+        from .windows_src import WindowsSource
+
+        sources.append(WindowsSource())
+    except SensorError as exc:
+        log.info("Windows desktop sensors unavailable: %s", exc)
+    except Exception as exc:
+        log.warning("Windows desktop sensors failed to initialise: %s", exc)
+    try:
+        from .rtss import RtssSource
+
+        sources.append(RtssSource())
+    except Exception as exc:
+        log.warning("RTSS frame-rate source failed to initialise: %s", exc)
     if calendar:
         try:
             from .calendar import GoogleCalendarSource

@@ -32,6 +32,11 @@ DLL_ENV = "AX206_LHM_DLL"
 CPU_TEMP_PREFERENCE = ["Core (Tctl/Tdie)", "Core Average", "CPU Package",
                        "Core Max"]
 GPU_TEMP_PREFERENCE = ["GPU Core", "GPU Hot Spot"]
+# Vcore is named differently per vendor: Intel/generic, AMD SVI2/SVI3, and
+# the SuperIO rail when the CPU itself reports nothing.
+CPU_VOLTAGE_PREFERENCE = ["CPU Core", "Core (SVI2 TFN)", "Core (SVI3 TFN)",
+                          "VDDCR CPU", "Vcore", "CPU Vcore"]
+GPU_MEM_USED_PREFERENCE = ["GPU Memory Used", "D3D Dedicated Memory Used"]
 
 
 def is_admin() -> bool:
@@ -165,6 +170,26 @@ class LhmSource(SensorSource):
                     return by_name[wanted]
             return max(by_name.values()) if by_name else None
 
+        def pick_exact(rows, preference):
+            """Like pick(), but no max() fallback - for keys where a wrong
+            sensor is worse than none (picking the +12V rail as Vcore)."""
+            by_name = {name: value for _, _, name, value in rows}
+            for wanted in preference:
+                if wanted in by_name:
+                    return by_name[wanted]
+            return None
+
+        def named(rows, stype, wanted):
+            """First value of a given sensor type with an exact name."""
+            for _, sensor_type, name, value in rows:
+                if sensor_type == stype and name == wanted:
+                    return value
+            return None
+
+        def put(key, value):
+            if value is not None:
+                out[key] = value
+
         cpu = [r for r in readings if r[0] == "Cpu"]
 
         # Several GPUs may be present (e.g. discrete NVIDIA + Intel iGPU);
@@ -191,6 +216,21 @@ class LhmSource(SensorSource):
             elif stype == "Power" and name in ("Package", "CPU Package"):
                 out["cpu.power_w"] = value
 
+        # "Bus Speed" is the ~100 MHz reference clock, not a core clock, and
+        # would otherwise never be the max anyway - excluded for clarity.
+        core_clocks = [value for _, stype, name, value in cpu
+                       if stype == "Clock" and name != "Bus Speed"]
+        if core_clocks:
+            out["cpu.clock_mhz"] = max(core_clocks)
+
+        board = [r for r in readings if r[0] in ("Motherboard", "SuperIO")]
+        put("cpu.voltage",
+            pick_exact([r for r in cpu + board if r[1] == "Voltage"],
+                       CPU_VOLTAGE_PREFERENCE))
+        for _, stype, name, value in board:
+            if stype == "Voltage" and "12V" in name and "board.v12" not in out:
+                out["board.v12"] = value
+
         gpu_temp = pick([r for r in gpu if r[1] == "Temperature"],
                         GPU_TEMP_PREFERENCE)
         if gpu_temp is not None:
@@ -203,9 +243,24 @@ class LhmSource(SensorSource):
             elif stype == "Fan" and "fan.gpu" not in out:
                 out["fan.gpu"] = value
 
+        put("gpu.temp_hotspot", named(gpu, "Temperature", "GPU Hot Spot"))
+        put("gpu.clock_mhz", named(gpu, "Clock", "GPU Core"))
+        put("gpu.mem_clock_mhz", named(gpu, "Clock", "GPU Memory"))
+        put("gpu.voltage", named(gpu, "Voltage", "GPU Core"))
+        put("gpu.mem_used_mb",
+            pick_exact([r for r in gpu if r[1] == "SmallData"],
+                       GPU_MEM_USED_PREFERENCE))
+
         fans = [r for r in readings
                 if r[1] == "Fan" and not r[0].startswith("Gpu")]
         for i, (_, _, name, value) in enumerate(fans):
             out[f"fan.{i}"] = value
+        # Board fan headers are named per vendor ("CPU Fan", "Fan #1", ...);
+        # fall back to the first one so themes still show something.
+        cpu_fans = [value for _, _, name, value in fans if "cpu" in name.lower()]
+        if cpu_fans:
+            out["fan.cpu"] = cpu_fans[0]
+        elif fans:
+            out["fan.cpu"] = fans[0][3]
 
         return out

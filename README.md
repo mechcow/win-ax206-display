@@ -137,7 +137,7 @@ to `--install-startup` to pin a specific one instead.
 Themes are YAML files mapping widgets (text / bar / gauge / sparkline /
 image) to sensor keys — see the comment header in
 [src/ax206panel/render/theme.py](src/ax206panel/render/theme.py) for the
-format. Four themes ship in [themes/](themes):
+format. Six themes ship in [themes/](themes):
 
 - [default.yaml](themes/default.yaml) — CPU/GPU temperature gauges, RAM
   bar, network sparklines, clock.
@@ -156,15 +156,26 @@ format. Four themes ship in [themes/](themes):
   full-screen `slideshow` of your pictures with a big clock and an
   `agenda` of upcoming Google Calendar events. See **Photo frame mode**
   below.
+- [nvidia.yaml](themes/nvidia.yaml) — a replica of the AIDA64 "Nvidia"
+  panel: green-on-black tiles for CPU, GPU, network and display, with a
+  live frame-rate readout. See **Frame rate (RTSS)** below.
 
 Use `--list-sensors` to discover what your machine exposes. Besides the
-LHM keys (`cpu.temp`, `gpu.temp`, `*.load`, `*.power_w`, `fan.*`), the
-psutil source provides: `ram.*`, `swap.percent/used_gb`,
-`net.down_mbps/up_mbps`, `net.recv_gb/sent_gb` (since boot), `net.ip`
-(local IP, text), `disk.used_percent/read_mbps/write_mbps`,
-`cpu.load/freq_ghz`, `cpu.coreN.load` per core, `proc.count`, and
-`uptime.hours`. Use `--render-only` to preview a theme to a PNG without
-touching the device:
+LHM keys (`cpu.temp`, `cpu.clock_mhz`, `cpu.voltage`, `gpu.temp`,
+`gpu.temp_hotspot`, `gpu.clock_mhz`, `gpu.mem_clock_mhz`,
+`gpu.mem_used_mb`, `gpu.voltage`, `*.load`, `*.power_w`, `fan.cpu`,
+`fan.gpu`, `fan.N`, `board.v12`), the psutil source provides: `ram.*`,
+`swap.percent/used_gb`, `net.down_mbps/up_mbps`, `net.down_kbps/up_kbps`,
+`net.recv_gb/sent_gb` (since boot), `net.ip` (local IP, text),
+`disk.used_percent/read_mbps/write_mbps`, `cpu.load/freq_ghz`,
+`cpu.coreN.load` per core, `proc.count`, and `uptime.hours`. A Windows
+desktop source adds `display.width/height/hz`, `display.mode` (text, e.g.
+`3440 x 1440`), `audio.volume`, `audio.muted` and `ram.clock_mhz`, and
+the RTSS source adds `fps.value` and `fps.app`.
+
+Sensors your machine can't report are simply absent, and widgets bound to
+them render `--` rather than failing. Use `--render-only` to preview a
+theme to a PNG without touching the device:
 
 ```powershell
 .venv\Scripts\ax206-panel --render-only --theme themes\default.yaml --out preview.png
@@ -186,6 +197,41 @@ experimental_partial_blit: true   # transfer only the changed rect.
   # Faster, but some AX206 firmware crashes on partial rects - if your
   # panel freezes or corrupts, remove this (full-frame is the default).
 ```
+
+## Frame rate (RTSS)
+
+`fps.value` comes from **RivaTuner Statistics Server**, the frame-rate
+component bundled with MSI Afterburner. RTSS publishes per-application
+statistics in a shared-memory block that any process can read, so nothing
+needs configuring here: install/run RTSS (or Afterburner, which starts it)
+and `fps.value` appears while a 3D application is rendering.
+
+- The panel reads the block directly — no hooking, no elevation, and it
+  covers every API RTSS supports (D3D9/11/12, OpenGL, Vulkan).
+- When RTSS isn't running, or nothing is rendering, `fps.value` and
+  `fps.app` are absent and the theme shows `--`. Starting RTSS or a game
+  later needs no restart.
+- `fps.app` is the executable name of the application being measured,
+  useful for a `text` widget next to the number.
+
+## The nvidia theme
+
+[nvidia.yaml](themes/nvidia.yaml) reproduces the AIDA64 "Nvidia" sensor
+panel. Its grid, icons, arrows and bar rulers are a single baked image,
+[themes/images/nvidia_bg.png](themes/images), drawn by a committed
+generator. The theme's widget coordinates line up with that image's cells,
+so if you change one, regenerate the other:
+
+```powershell
+.venv\Scripts\python tools\gen_nvidia_theme_assets.py
+```
+
+It uses Bahnschrift (ships with Windows 10/11) to match the original's
+condensed digits, falling back to a warning and the default font if it's
+missing. Several readings need extra privileges or specific hardware —
+CPU temperature, clock, voltage and fan speed need an elevated run plus
+the PawnIO driver, and `gpu.voltage` / `board.v12` are absent on many
+cards and boards. Anything unavailable shows `--`.
 
 ## Photo frame mode
 
